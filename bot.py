@@ -74,7 +74,7 @@ def log(msg):
         pass
 
 
-def http(method, url, body=None, auth=False, timeout=60):
+def http(method, url, body=None, auth=False, timeout=90):
     req = urllib.request.Request(url, method=method)
     req.add_header("User-Agent", "steady-state-perps-racer/1.0")
     data = None
