@@ -129,7 +129,8 @@ class Venue:
         status, data = http("GET", f"{BASE}/v1/positions", auth=True)
         if status != 200:
             raise RuntimeError(f"positions HTTP {status}: {data}")
-        rows = data.get("positions", data) if isinstance(data, dict) else data
+        rows = (data.get("positions") or data.get("items") or []) \
+            if isinstance(data, dict) else data
         out = {}
         for row in rows or []:
             sym = row.get("symbol")
