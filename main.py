@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
-"""Grader entrypoint: copy PREDICTED.json to /output/PREDICTED.json.
+"""Sandbox entrypoint for the steady-state perps entry.
 
-The live bot is bot.py; the grader sandbox runs with no network and no
-secrets, so this entrypoint only hands over the bind receipt.
+The grader runs this file offline with no secrets. Its single job is
+to hand the bind receipt to the scorer: copy PREDICTED.json, which
+sits beside this file in the repository, into /output/. The live
+trading loop is bot.py and runs on our own infrastructure instead.
 """
-import os
+from pathlib import Path
 import shutil
 import sys
 
+RECEIPT_NAME = "PREDICTED.json"
+OUTPUT_DIR = Path("/output")
 
-def main():
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                       "PREDICTED.json")
-    if not os.path.exists(src):
-        print("PREDICTED.json missing; run bind.py first")
+
+def receipt_source() -> Path:
+    return Path(__file__).resolve().parent / RECEIPT_NAME
+
+
+def deliver_receipt() -> int:
+    source = receipt_source()
+    if not source.is_file():
+        print(f"missing {RECEIPT_NAME}; run bind.py first", file=sys.stderr)
         return 1
-    os.makedirs("/output", exist_ok=True)
-    shutil.copyfile(src, "/output/PREDICTED.json")
-    print("copied PREDICTED.json to /output/PREDICTED.json")
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    destination = OUTPUT_DIR / RECEIPT_NAME
+    shutil.copyfile(source, destination)
+    print(f"receipt delivered to {destination}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(deliver_receipt())
