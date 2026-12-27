@@ -74,7 +74,7 @@ def log(msg):
         pass
 
 
-def http(method, url, body=None, auth=False, timeout=30):
+def http(method, url, body=None, auth=False, timeout=60):
     req = urllib.request.Request(url, method=method)
     req.add_header("User-Agent", "steady-state-perps-racer/1.0")
     data = None
@@ -394,7 +394,16 @@ def main():
     state = load_state()
     log(f"perps racer start commit8={COMMIT8} cycle={CYCLE_SEC}s "
         f"counter={state['n']} fills~{state['fills']} dry_run={DRY_RUN}")
-    acct = venue.account()
+    for attempt in range(10):
+        try:
+            acct = venue.account()
+            break
+        except Exception as exc:
+            log(f"account retry {attempt}: {exc!r}")
+            time.sleep(20)
+    else:
+        log("FATAL: account unreachable after retries")
+        return 1
     log(f"account ok: {json.dumps(acct)[:300]}")
     while datetime.now(timezone.utc) < RACE_END:
         try:
