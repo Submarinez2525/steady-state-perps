@@ -164,7 +164,7 @@ class Venue:
         except Exception:
             pass
         out, cursor = [], None
-        for _ in range(5):
+        for _ in range(2):
             url = (f"{BASE}/v1/instruments?asset_class=crypto"
                    f"&instrument_type=perp&limit=500")
             if cursor:
