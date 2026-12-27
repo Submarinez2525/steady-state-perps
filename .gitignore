@@ -3,3 +3,4 @@ state.json
 bot.log
 bot-stdout.log
 *.tmp
+instruments-cache.json

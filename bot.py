@@ -92,7 +92,14 @@ def http(method, url, body=None, auth=False, timeout=60):
         else:
             raise RuntimeError("no PREDICTED_CONNECTOR/PREDICTED_API_KEY")
     try:
-        with urllib.request.urlopen(req, data=data, timeout=timeout) as resp:
+        try:
+            resp_cm = urllib.request.urlopen(req, data=data, timeout=timeout)
+        except urllib.error.URLError:
+            if method != "GET":
+                raise
+            time.sleep(5)
+            resp_cm = urllib.request.urlopen(req, data=data, timeout=timeout)
+        with resp_cm as resp:
             return resp.status, json.loads(resp.read() or b"{}")
     except urllib.error.HTTPError as exc:
         payload = exc.read().decode(errors="replace")
@@ -148,6 +155,14 @@ class Venue:
                      "tradable": True, "status": "active",
                      "min_qty": "0.0001", "qty_increment": "0.0001"}
                     for u in UNDERLYINGS]
+        cache = Path(os.environ.get("INSTRUMENTS_CACHE",
+                                    "instruments-cache.json"))
+        try:
+            cached = json.loads(cache.read_text())
+            if time.time() - cached["ts"] < 6 * 3600 and cached["rows"]:
+                return cached["rows"]
+        except Exception:
+            pass
         out, cursor = [], None
         for _ in range(5):
             url = (f"{BASE}/v1/instruments?asset_class=crypto"
@@ -163,6 +178,10 @@ class Venue:
             cursor = data.get("next_cursor") if isinstance(data, dict) else None
             if not cursor:
                 break
+        try:
+            cache.write_text(json.dumps({"ts": time.time(), "rows": out}))
+        except OSError:
+            pass
         return out
 
     def order(self, body):
